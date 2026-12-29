@@ -46,7 +46,7 @@ TC_YESNO_COLS = ("是否可入库", "是否删除")
 TC_YESNO = {"是", "否"}
 # name 只要求非空字符串；建议写 业务功能编号-业务功能名称，无编号时只写功能名称
 # 澄清台账公共列，新旧表头一致；编号列两种写法都接受（澄清编号/编号）
-CLAR_REQUIRED = ["问题", "影响面", "默认建议", "答复", "状态"]
+CLAR_REQUIRED = ["问题", "影响面", "选项", "答复", "状态"]
 CLAR_ID_KEYS = ("澄清编号", "编号")
 OUT_NAME = re.compile(r"^citation-result.*\.json$")
 INDEX_ANCHOR_LINE = re.compile(r'^\s*[-*]\s*锚点\s*[:：]\s*(.+)$')
