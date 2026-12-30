@@ -67,7 +67,7 @@ docx/xlsx 禁用 read 工具，用下列标准命令读取：
 
 `verify_citation.py` 检查锚点真实性与格式、JSON 清单结构、字段类型、值域、关联、澄清编号；退出码 0 无失败，1 有失败，2 用法或致命错误。payload 含 `ok`、`summary`、`failures`、`warnings`、`entry_lines`、`fatal_messages`；`entry_lines` 为功能文件→编号→条目行号映射。
 
-命令执行要求：脚本使用绝对路径，参数按下方表格填写；路径不加引号，不设 shell 变量，不使用管道或 `; echo` 等命令拼接；不读脚本源码，不自建脚本。执行前核对输入路径与参数，减少命令试错。`--out` 仅作命令标识，结果打印到 stdout，不落盘。
+命令执行要求：脚本使用绝对路径，参数按下方表格填写；路径不加引号，不设 shell 变量，不使用管道或 `; echo` 等命令拼接；不读脚本源码，不自建脚本。执行前核对输入路径与参数，减少命令试错。
 
 多文件机验：`--tp`、`--tc` 重复传参逐个传本批功能文件，一条命令验完整批。TP 机验传本批各 `tp-{功能号}.json`；TC 机验传本批各 `tc-{功能号}.json`，并按功能号附带对应的 `tp-{功能号}.json` 做关联校验与用例数量提示，不检 TP 内容本身。
 
@@ -75,9 +75,9 @@ docx/xlsx 禁用 read 工具，用下列标准命令读取：
 
 | 场景 | 命令 |
 | --- | --- |
-| TP 生成 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --clar <会话>/state/clarifications.md --out <会话>/state/citation-result.json` |
+| TP 生成 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --clar <会话>/state/clarifications.md` |
 | TP 质检 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --clar <会话>/state/clarifications.md` |
-| TC 生成与修复 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tc <会话>/output/tc/tc-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --tc <会话>/output/tc/tc-{功能号2}.json --clar <会话>/state/clarifications.md --out <会话>/state/citation-result.json` |
+| TC 生成与修复 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tc <会话>/output/tc/tc-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --tc <会话>/output/tc/tc-{功能号2}.json --clar <会话>/state/clarifications.md` |
 | TC 质检 | `python3 SKILLS_ROOT/quality-check/scripts/verify_citation.py --docs <根>/project-docs --tp <会话>/output/tp/tp-{功能号1}.json --tc <会话>/output/tc/tc-{功能号1}.json --tp <会话>/output/tp/tp-{功能号2}.json --tc <会话>/output/tc/tc-{功能号2}.json --clar <会话>/state/clarifications.md` |
 
 ## 资料域

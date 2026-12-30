@@ -4,7 +4,7 @@
 用法：
   python3 verify_citation.py --docs <原文根> [--docs <根2>] \
       (--index <资源索引> | --tp <TP功能文件>... | --tc <TC功能文件>...) \
-      [--clar <澄清表>] [--out citation-result*.json]
+      [--clar <澄清表>]
 
   --docs   原文检索根目录，可重复
   --index  scope/resources-index.md，验索引锚点
@@ -12,7 +12,6 @@
   --tc     TC 功能文件（output/tc/tc-{功能号}.json），可重复传本批多个功能；
            与 --tp 按文件名功能号配对做交叉校验，编号唯一性按文件内判定
   --clar   state/clarifications.md，校验 C 编号引用
-  --out    仅作命令标识；传入时文件名须匹配 citation-result*.json，结果只打印到 stdout，不落盘
 
 退出码：0 无失败 / 1 有失败 / 2 用法或致命错误。
 输出字段：ok、summary、failures、warnings、entry_lines（功能文件→编号→条目行号，
@@ -40,7 +39,8 @@ from lib_citation import (
 
 TP_REQUIRED = ["AI测试点编号", "系统功能", "测试点", "类型", "测试维度", "所属小类", "用例展开重点", "依据类型", "备注"]
 # 需求两列 headers 恒含，机验只校验列存在；列值来自 briefing 需求信息小节，不校验
-TC_REQUIRED = ["AI用例编号", "系统", "系统功能", "测试点", "用例名称", "优先级", "用例类型", "测试方法", "前置条件", "测试数据", "测试步骤", "预期结果", "依据类型", "备注", "需求分组名称", "需求名称", "是否可入库", "是否删除"]
+# 测试方法、前置条件、依据类型 仅首次生成时存在，用户保存后可能被移除，不作必需列校验
+TC_REQUIRED = ["AI用例编号", "系统", "系统功能", "测试点", "用例名称", "优先级", "用例类型", "测试数据", "测试步骤", "预期结果", "备注", "需求分组名称", "需求名称", "是否可入库", "是否删除"]
 # 是否可入库/是否删除 为枚举列（是/否），本场景默认 是/否；机验只校验取值在枚举内，不锁固定值
 TC_YESNO_COLS = ("是否可入库", "是否删除")
 TC_YESNO = {"是", "否"}
@@ -48,7 +48,6 @@ TC_YESNO = {"是", "否"}
 # 澄清台账公共列，新旧表头一致；编号列两种写法都接受（澄清编号/编号）
 CLAR_REQUIRED = ["问题", "影响面", "选项", "答复", "状态"]
 CLAR_ID_KEYS = ("澄清编号", "编号")
-OUT_NAME = re.compile(r"^citation-result.*\.json$")
 INDEX_ANCHOR_LINE = re.compile(r'^\s*[-*]\s*锚点\s*[:：]\s*(.+)$')
 # 功能文件命名约定 tp-{功能号}.json / tc-{功能号}.json，取末段横线分隔的功能号作 TP↔TC 配对键
 FUNC_TAG = re.compile(r"[-_]([^-_./\\]+)\.json$")
@@ -214,11 +213,7 @@ def main():
     ap.add_argument("--tc", action="append", help="TC 功能文件路径（tc-F{编号}.json），可重复")
     ap.add_argument("--index", help="scope/resources-index.md 路径")
     ap.add_argument("--clar", help="state/clarifications.md 路径")
-    ap.add_argument("--out", help="仅作命令标识；传入时文件名须匹配 citation-result*.json，结果只打印到 stdout，不落盘")
     args = ap.parse_args()
-
-    if args.out and not OUT_NAME.match(os.path.basename(args.out)):
-        fatal(["--out 文件名必须匹配 citation-result*.json，收到：{}".format(os.path.basename(args.out))])
 
     if not args.tp and not args.tc and not args.index:
         fatal(["至少提供 --tp / --tc / --index 之一"])
@@ -356,7 +351,8 @@ def main():
                     if sys_func != entry["func"]:
                         failures.append({"record": record, "field": "系统功能", "anchor": sys_func, "reason": "系统功能与主 TP {} 的不一致".format(ref)})
                 check_remark_anchors(r.get("备注"), record, docs, failures, summary)
-                check_basis_type(r, record, clar_set, has_clar, failures, summary, "tc_methodology")
+                if "依据类型" in r:
+                    check_basis_type(r, record, clar_set, has_clar, failures, summary, "tc_methodology")
                 if re.fullmatch(r"TP-\d+", ref):
                     dup_key = (ref, dup_field(r.get("测试数据")), dup_field(r.get("测试步骤")), dup_field(r.get("预期结果")))
                     dup_map.setdefault(dup_key, []).append(tcid)
@@ -384,10 +380,7 @@ def main():
     payload = {"ok": not failures, "summary": summary, "failures": failures, "warnings": warnings, "entry_lines": entry_lines}
 
     text = json.dumps(payload, ensure_ascii=False, indent=2)
-    # --out 仅兼容既有命令；结果只打印，不落盘
-    # if args.out:
-    #     with open(args.out, "w", encoding="utf-8") as fh:
-    #         fh.write(text + "\n")
+    # 结果只打印到 stdout，不落盘
     print(text)
     sys.exit(0 if not failures else 1)
 
