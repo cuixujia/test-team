@@ -4,6 +4,7 @@
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerRequirementTools } from "./tools/requirement.js";
+import { registerTestCaseTools } from "./tools/test-case.js";
 
 export function createMcpServer(): McpServer {
   const server = new McpServer({
@@ -13,6 +14,7 @@ export function createMcpServer(): McpServer {
 
   // 注册工具(新增工具时在此挂载对应 register 函数)
   registerRequirementTools(server);
+  registerTestCaseTools(server);
 
   // 注册资源:服务基本信息,供接入方查看
   server.registerResource(

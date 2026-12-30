@@ -17,9 +17,12 @@ const { resources } = await client.listResources();
 console.log("tools:", tools.map((t) => t.name).join(", "));
 console.log("resources:", resources.map((r) => r.uri).join(", "));
 
-// 校验工具数量与名称,确保只暴露两个需求查询工具
+// 校验工具数量与名称,确保工具列表符合预期
 const toolNames = tools.map((t) => t.name).sort();
-if (toolNames.join(",") !== "get_requirement_detail,list_assigned_requirements") {
+if (
+  toolNames.join(",") !==
+  "get_requirement_detail,list_assigned_requirements,push_test_cases"
+) {
   throw new Error(`工具列表不符合预期:${toolNames.join(", ")}`);
 }
 
@@ -101,6 +104,57 @@ console.log(
   "| isError:",
   missingProject.isError === true
 );
+
+// 推送测试用例到星云(mock):合法用例校验通过
+const validCase = {
+  caseId: "TC-001",
+  system: "客户管理系统",
+  systemFunction: "F01 需求新增",
+  testPoint: "TP-002 验证正常输入新增功能正确性",
+  caseName: "验证全部必填合法输入新增成功",
+  priority: "高",
+  caseType: "功能用例",
+  testMethod: "等价类",
+  precondition: "已登录且有新增入口",
+  testData: "客户名称=张三",
+  testSteps: "1.进入新增页 , 2.填写全部必填项 , 3.保存",
+  expectedResult: "保存成功；列表出现该记录",
+  basisType: "原文依据",
+  remark: "prd1.md:15 => 保存成功后状态置为待审核",
+  requirementGroupName: "协同平台",
+  requirementName: "客户需求管理二期",
+  canStore: "是",
+  isDeleted: "否",
+  adoptionResult: "否",
+};
+const pushOk = await client.callTool({
+  name: "push_test_cases",
+  arguments: { testCases: [validCase] },
+});
+const pushOkData = JSON.parse(pushOk.content[0].text);
+console.log("push valid ->", pushOkData.message);
+if (pushOkData.passed !== true || pushOkData.total !== 1) {
+  throw new Error("合法用例推送校验结果不符合预期");
+}
+
+// 推送测试用例到星云(mock):非法用例被校验拦截
+const pushFail = await client.callTool({
+  name: "push_test_cases",
+  arguments: {
+    testCases: [
+      { ...validCase, priority: "紧急", canStore: "Y", caseId: "TC001" },
+    ],
+  },
+});
+const pushFailData = JSON.parse(pushFail.content[0].text);
+console.log("push invalid -> errorCount:", pushFailData.errorCount);
+if (
+  pushFailData.passed !== false ||
+  pushFailData.errorCount !== 3 ||
+  pushFail.isError !== true
+) {
+  throw new Error("非法用例推送校验结果不符合预期");
+}
 
 await client.close();
 console.log("OK: HTTP 链路验证通过");
